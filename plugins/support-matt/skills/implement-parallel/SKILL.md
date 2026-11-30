@@ -72,7 +72,7 @@ frontier 上的每張票（同時進行的不超過上限）：
 
 票級 agent 回報可送審後，主 session 讀它的 `report.md`，把摘要交給使用者：
 
-- 檔案路徑：`report.md`、`diff.patch`（含新增檔案的完整 diff）、`message.txt`；
+- 檔案路徑：`report.md`、`message.txt`；完整 diff 在主 checkout 以 `git diff <整合分支>...<票分支>` 查看；
 - 最值得看的地方：分層、責任、命名、註解或測試；
 - 驗收判定、實際跑過的測試範圍與結果、Test Consolidation 與跨層重複檢查的結論；
 - 完整的 commit message；

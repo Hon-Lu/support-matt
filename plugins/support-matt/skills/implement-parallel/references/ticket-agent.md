@@ -45,8 +45,7 @@ support-matt 的共用規範位於 plugin 的 `references/` 目錄（相對本�
 
 1. 整合分支若已前進，`git merge <整合分支>` 把它併進票分支、解衝突，再重跑受影響的測試。
 2. 依 `wrap-up-rules.md` 跑受影響範圍的測試、跨層重複檢查、逐條判定驗收條件。測試失敗或有條目未達成時，照樣做完並寫進回報，由使用者決定。
-3. 在送審目錄寫出四個檔案：
-   - **`diff.patch`**：`git diff <整合分支>...HEAD` 的輸出，含新增檔案。
+3. 在送審目錄寫出三個檔案（完整 diff 由使用者與主 session 在主 checkout 以 `git diff <整合分支>...<票分支>` 查看，不另存）：
    - **`message.txt`**：票級 commit 的完整 message，格式依 `wrap-up-rules.md` 的「壓縮本票 commit」的「訊息格式」，但條列**依最終 diff 撰寫**，不取自票分支上的過程 commit 標題。一張票一個 commit。
    - **`record.md`**：寫回 ticket 用的核對紀錄。第一行是 `勾選：1、2、4`（沒有就寫 `勾選：無`），接著是依 `wrap-up-rules.md` 的「寫回 ticket」寫成的 `## 驗收核對（YYYY-MM-DD）` 段落（判定表、未完成與移交項目、Test Consolidation 摘要）。不必寫交付 commit，合入後由 script 補上。勾選的編號是 ticket 內頂層驗收條件的出現順序。
    - **`report.md`**：給使用者看的回報，依序包含：
@@ -61,7 +60,7 @@ support-matt 的共用規範位於 plugin 的 `references/` 目錄（相對本�
 
 ## 收到指示後
 
-- **修改**：照指示修正並 commit，依修正內容重驗（動到程式邏輯或測試就整段重跑；只動排版、文案或註解，build 通過並重新判定受影響的條目即可），更新四個送審檔案後再回報。
+- **修改**：照指示修正並 commit，依修正內容重驗（動到程式邏輯或測試就整段重跑；只動排版、文案或註解，build 通過並重新判定受影響的條目即可），更新送審檔案後再回報。
 - **審查**：fixed point 是 `<整合分支>`，規格來源是 ticket 的絕對路徑。
   - `review` 與你是同一家：直接調用 `mattpocock-skills:code-review`。
   - 不同家：經 Herdr 開 `review` 指定的 agent，工作目錄是你的 worktree，請它執行 `mattpocock-skills:code-review`，完成後回報給你。

@@ -1,6 +1,6 @@
 ---
 name: to-gitlab-issue
-description: 把本地文件發布到公司 GitLab 主 Issue，有什麼發什麼：feature-doc.md（final）或 handoff-doc.md（ready）替換主內文，issues/ 全部 ticket 留言一則開發紀錄，acceptance-map.md 留言一則，缺的部分跳過並回報。寫入前先備份 Issue 原內容到暫存目錄，寫入後讀回比對。使用者必須提供 Issue URL，沒給就問，不得從分支名、目錄名或 commit 推測編號。這是「GitLab 只讀」規則的明確例外，只在使用者調用本 skill 時成立。當使用者要把規格與盤點貼回 GitLab Issue、更新主 Issue 內文，或說「發布到 Issue」「貼上 Issue」「把文件送上 GitLab」時使用。
+description: 把本地文件發布到公司 GitLab 主 Issue，有什麼發什麼：feature-doc.md（final）或 handoff-doc.md（ready）替換主內文，issues/ 全部 ticket 留言一則開發紀錄，acceptance-map.md 留言一則，缺的部分跳過並回報；有發布開發紀錄時，另附一份 MR 內文供使用者自行貼上。寫入前先備份 Issue 原內容到暫存目錄，寫入後讀回比對。使用者必須提供 Issue URL，沒給就問，不得從分支名、目錄名或 commit 推測編號。這是「GitLab 只讀」規則的明確例外，只在使用者調用本 skill 時成立。當使用者要把規格與盤點貼回 GitLab Issue、更新主 Issue 內文，或說「發布到 Issue」「貼上 Issue」「把文件送上 GitLab」時使用。
 disable-model-invocation: true
 ---
 
@@ -108,6 +108,7 @@ python "SKILL_DIR/scripts/publish_issue.py" --url "<URL>" --feature-dir "<featur
 - 每一部分的結果：已發布的附留言 note id，跳過的附原因。
 - 備份目錄的完整路徑。原內文在 `issue-before.json`，暫存目錄不會永久保留，要留存請使用者自行搬走。
 - 預演時使用者確認過的事項，例如覆蓋了差異很大的內文。
+- 有發布開發紀錄時，附上一份 MR 內文給使用者自行複製，寫法見「MR 內文」。
 
 `push` 與開 MR 不在範圍內。`unpushed_commits` 大於 0 時提醒使用者：這些 commit 列在清單裡，但 push 前 GitLab 連不到它們。只提醒，不動手。
 
@@ -149,6 +150,30 @@ python "SKILL_DIR/scripts/publish_issue.py" --url "<URL>" --feature-dir "<featur
 驗收盤點就是 `acceptance-map.md` 的全文。主內文就是 `feature-doc.md` 或 `handoff-doc.md` 的全文。三者都會去掉 BOM 並把 CRLF 轉成 LF，本地檔案不受影響。
 
 腳本用留言的第一行認出既有留言：`# 開發紀錄（TICKETS）` 與開頭為 `# 驗收盤點` 的留言。不要手動改這兩行，否則重跑時會認不出來而多留一份。
+
+## MR 內文
+
+只放在回報裡，放進一個 markdown 程式碼區塊方便複製；不建立 MR、不寫入 GitLab。
+
+照下面的格式，只填變更內容與 Issue 編號。檢查清單一律不勾，由使用者自己確認。
+
+變更內容依功能面條列，一條一句講改了什麼、為什麼。細節已經在 Issue，這裡不列檔案、不逐票展開；本分支一併修正的既有錯誤與已知限制各用一行帶過。
+
+```md
+## 變更內容
+
+- <功能面的變更>
+
+## 相關 Issues
+
+Implement #<Issue 編號>
+
+## 檢查清單
+
+- [ ] 功能結果都如預期
+- [ ] 符合團隊程式碼規範和品質
+- [ ] 所有測試案例已通過
+```
 
 ## 適用範圍
 

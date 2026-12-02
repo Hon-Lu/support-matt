@@ -1,7 +1,7 @@
 # support-matt
 
-- 套件版本：`v0.40.1`
-- 更新時間：2026-11-26
+- 套件版本：`v0.41.0`
+- 更新時間：2026-12-02
 - 安裝教程：[INSTALL.md](./INSTALL.md)
 <!-- 版本對齊 plugins/support-matt/.claude-plugin/plugin.json 與 .codex-plugin/plugin.json，發版時三處版本與此處日期一併更新 -->
 
@@ -27,7 +27,7 @@
 | `implement-parallel` | 取代 `implement-spec`：經 **Herdr** 並行實作同一份 spec 的多張票。每張票在獨立 worktree 由票級 agent 實作，你逐票確認後才 squash 成整合分支上的一個 commit，全票合入後做整體驗證並停下，是否審查由你決定。開場指定票級 agent 與票級雙審 agent 各用 Claude 或 Codex。 |
 | `to-acceptance-map` | branch 開發完畢後於**獨立 session** 盤點測試覆蓋，產出 `acceptance-map.md`。驗證基準只認規格文件的 `VC-xx`，全程唯讀。 |
 | `to-change-request` | 開發中途改動的**再入點**：討論或 grill 完接這一支，一次做完 `spec.md` delta、規格文件與未完成 ticket 的修訂。 |
-| `to-gitlab-issue` | 把文件發布到**使用者指定 URL** 的主 Issue：`feature-doc.md` 或 `handoff-doc.md` 替換主內文，ticket 與 `acceptance-map.md` 各留言一則，缺的部分跳過。這是「GitLab 只讀」的明確例外，只能由使用者調用。 |
+| `to-gitlab-issue` | 把文件發布到**使用者指定 URL** 的主 Issue：`feature-doc.md` 或 `handoff-doc.md` 替換主內文，ticket 與 `acceptance-map.md` 各留言一則，缺的部分跳過；有開發紀錄時另附 MR 內文讓使用者自行貼上。這是「GitLab 只讀」的明確例外，只能由使用者調用。 |
 
 > `to-feature-doc` 與 `to-handoff-doc` 的選擇只看由誰實作，與改動大小無關。
 

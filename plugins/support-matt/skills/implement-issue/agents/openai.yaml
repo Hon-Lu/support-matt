@@ -1,0 +1,5 @@
+interface:
+  display_name: "Implement Issue"
+  short_description: "經 Herdr 依序做完一個 issue 的全部票，主 session 先審、一票一個 commit"
+policy:
+  allow_implicit_invocation: false

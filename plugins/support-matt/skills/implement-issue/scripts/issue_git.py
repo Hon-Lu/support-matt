@@ -158,6 +158,8 @@ def fold(args):
             "will_rewrite": subjects(cwd, rewritten_before),
         }
 
+    if untracked and not args.include_untracked:
+        raise Stop("untracked_files", message="worktree 有未追蹤的檔案；確認都屬於本次修正後加上 --include-untracked，否則先刪除", files=untracked)
     git(cwd, "add", "-A")
     if message is None:
         commit_with_message(cwd, f"fixup! {target}")
@@ -284,6 +286,7 @@ def main():
     fold_parser.add_argument("--worktree", required=True, help="issue 的 worktree 路徑，修正以未提交變更的形式留在這裡")
     fold_parser.add_argument("--target", required=True, help="要折入的票級 commit")
     fold_parser.add_argument("--message-file", help="新的完整 commit message；省略時沿用原本的")
+    fold_parser.add_argument("--include-untracked", action="store_true", help="把未追蹤的檔案一併折入；確認都屬於本次修正才加")
     fold_parser.add_argument("--apply", action="store_true", help="實際寫入；省略時只預演")
 
     writeback_parser = sub.add_parser("writeback", help="把驗收核對寫回 ticket")

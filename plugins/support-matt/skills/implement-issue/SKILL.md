@@ -134,8 +134,10 @@ diff 大、要追呼叫鏈時交給 sub-agent 讀，只收結論。審查結果�
 1. 開一個 worker 只做這次修正，交代：要改的票號與內容、該票的 ticket 與 `report.md`、已定事項。修正**不 commit**，留在 worktree，重驗受影響的測試，更新該票的 `report.md`（開頭註明修正了什麼）、必要時更新 `message.txt` 與 `record.md`，完成後回報。
 2. 主 session 看過修正的 diff（`git -C <worktree> diff`），交給使用者確認。
 3. **預演**：`python "SKILL_DIR/scripts/issue_git.py" fold --worktree <worktree> --target <票級 commit> [--message-file <新的 message.txt>]`
+   - `untracked` 有檔案時，逐一判斷是否屬於本次修正：不屬於的刪掉；屬於的（例如新增的測試檔）列給使用者看，提交時加上 `--include-untracked`。沒加這個參數時，`--apply` 遇到未追蹤的檔案會回 `untracked_files`，不寫入。
+4. **提交**：加上 `--apply`。
    - `conflict` → 修正和後面的票碰到同一段程式碼，script 已還原。告知使用者，請 worker 改成不衝突的寫法，或由使用者決定把修正併進目前最後一張票。
-4. **提交**：加上 `--apply`。回傳的 `rewritten` 列出所有 hash 有變的票級 commit，依它更新 `state.md`，並對每張受影響的票重跑 writeback（用新的 hash；`record.md` 有更新時一併帶入）。
+   - 成功時回傳的 `rewritten` 列出所有 hash 有變的票級 commit，依它更新 `state.md`，並對每張受影響的票重跑 writeback（用新的 hash；`record.md` 有更新時一併帶入）。
 
 只改 commit message、不改程式時，省略第 1、2 步，直接帶 `--message-file` 執行。
 

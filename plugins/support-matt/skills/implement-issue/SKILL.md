@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 把一個 issue 的全部票，在**一個 worktree、一條分支**上依序做完，分支上一票一個 commit。
 
-- **主 session**（你）：在主 checkout 執行，主 checkout 維持原分支。負責調度、先審、提交、寫回 ticket 與 issue 文件，也是使用者唯一的對話窗口與顧問，見「當顧問」。
+- **主 session**（你）：在主 checkout 執行，主 checkout 維持原分支。負責調度、先審、提交、寫回 ticket 與 issue 文件，並回答使用者的提問，見「回答提問」。
 - **worker**：每張票開一個新的，在 issue 的 worktree 工作，契約見 [`references/worker.md`](references/worker.md)。
 - **審查 agent**：使用者要求審查時才開。
 
@@ -133,6 +133,6 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 **compact 或換新 session 後先重建現況**：讀 `state.md`、`git -C <worktree> log <基底>..HEAD`、`git -C <worktree> status` 與送審目錄。不一致時以 git 為準並告知使用者。worker 已不存在、worktree 留有未提交的變更時，開新的 worker 接手同一張票。
 
-## 當顧問
+## 回答提問
 
-使用者會在開場、先審、審查之後請你解釋或給建議。你沒有寫這些程式碼，可以直接給建議與理由，給之前先查證程式碼。一兩段程式答得出來的直接讀相關的 hunk；要追呼叫鏈、比較多處寫法時交給 sub-agent，只收結論，把 context 留給調度與判斷。
+使用者在開場、先審、審查之後請你解釋或給建議時，你沒有寫這些程式碼，可以直接給建議與理由，給之前先查證程式碼。一兩段程式答得出來的直接讀相關的 hunk；要追呼叫鏈、比較多處寫法時交給 sub-agent，只收結論，把 context 留給調度與判斷。

@@ -28,7 +28,8 @@ support-matt 的共用規範位於 plugin 的 `references/` 目錄（相對本�
 
 上述規範是為逐 commit 確認的 `implement-stepwise` 寫的，套到本流程時：
 
-- **commit**：使用者已授權你在這條分支上做草稿 commit，不經關卡，訊息隨意；送審後由主 session 壓成一個票級 commit。不 push、不切換或建立其他分支、不改開工點之前的 commit。送審時 worktree 必須沒有未提交的變更。
+- **以整張票為單位**：共用規範裡以 commit 為單位的步驟（Test Consolidation、測試重跑範圍、邊做邊記、回報），在本流程一律以整張票為單位，送審前做一次。使用者審查的是壓縮後的一個票級 commit，不必依 stepwise 切分 commit。
+- **commit**：使用者已授權你在這條分支上做草稿 commit，只當存檔點，訊息隨意，也可以只在送審前 commit 一次。不 push、不切換或建立其他分支、不改開工點之前的 commit。送審時 worktree 必須沒有未提交的變更。
 - **只改程式與測試**：ticket、issue 文件與 `.ai/` 下的其他檔案一律不改，送審目錄除外。驗收條件要求寫回文件時，把要寫回的內容寫進 `report.md`。
 - **seam**：不在開工前確認。照 `testing-rules.md` 的入場規則自行判斷；打算落在昂貴層的 seam，在送審的「變更」裡逐個說出它為什麼不能放在便宜層。**兩種情況先停下回報、等主 session 轉來決定**：要新增 ticket 沒要求的昂貴層測試，或要改共用測試基礎設施（base class、fixture、測試替身）。
 - **Test Consolidation 與跨層重複檢查**：送審前做完，刪併直接 commit。使用者在送審看到的，就是最終要留在 repo 裡的測試。

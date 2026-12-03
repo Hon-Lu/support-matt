@@ -1,6 +1,6 @@
 ---
 name: implement-issue
-description: 經 Herdr 把一個 issue 的全部票依序做完：主 session 留在主 checkout 當調度者與顧問，issue 在自己的 worktree 與分支上開發，每張票交給一個新的 worker agent，做完由主 session 先審，再依開場選的關卡（逐票確認或批次確認）壓成一個票級 commit 並寫回 ticket；批次確認時使用者事後審查要改的地方，會折回該票的 commit，分支上始終一票一個乾淨的 commit。全票完成後做整體驗證並停下，是否審查由使用者決定。不 push、不開 MR。
+description: 經 Herdr 把一個 issue 的全部票依序做完：主 session 留在主 checkout 當調度者與顧問，issue 在自己的 worktree 與分支上開發，每張票交給一個新的 worker agent，做完由主 session 先審並壓成一個票級 commit、寫回 ticket，再依開場選的關卡（逐票確認或批次確認）停下或繼續；使用者審查後要改的地方折回該票的 commit，分支上始終一票一個乾淨的 commit。全票完成後做整體驗證並停下，是否審查由使用者決定。不 push、不開 MR。
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,7 @@ disable-model-invocation: true
 - **執行單位**：一個 issue 的全部票。一個 issue 對一個 worktree、一條分支、一個 MR；同一個 repo 可以同時有多個 issue 各自進行，各有各的主 session。
 - **前提**：在 Herdr 環境中執行，ticket 已拆好。沒有 Herdr 時停下來，建議改用逐張的 `implement-stepwise`。
 - **票依序做**：前一張票的 commit 已在分支上，下一張直接接著做，不需要合併。
-- **人工關卡**：開場計畫，以及每張票的確認；確認在每張票做完時（逐票確認），或在使用者方便的時間（批次確認）。
+- **人工關卡**：開場計畫，以及每張票提交後的確認：逐票確認時當下停下等，批次確認時在使用者方便的時間一次看。
 - **commit**：分支上一張票一個 commit。worker 做票時可以自由 commit，主 session 在提交時壓成一個票級 commit；之後的修正也折回該票的 commit，不另外留 fix commit。
 
 grill、`to-spec`、`to-tickets`、規格文件等前置步驟不在本 skill 內；使用者可以在同一個 session 做完前置步驟後再調用本 skill，主 session 就一路延續同一份 context。
@@ -76,58 +76,24 @@ ticket 的驗收條件要求「寫回 issue 文件」之類只有主 session 能
 - 使用者中途在對話裡提出對已提交票的修改，記進 `state.md` 的「待折入修正」，等目前這張票提交後處理。
 - 主 session 看 worker 的進度時，只把會擋住開發或讓設計走錯的問題立刻轉給 worker；小問題記下來，留到送審一起處理。
 
-## 4. 送審與關卡
+## 4. 送審、提交與關卡
 
-worker 回報可送審後，主 session **先審一輪**，再依 `gate` 處理。
+使用者審查的永遠是**一張票一個 commit**：主 session 審過就先提交，再依 `gate` 決定要不要停。
 
-### 主 session 先審
+1. **主 session 先審。** 讀 `report.md`，對照 ticket、主文件與已定事項，以 `git -C <worktree> diff <開工點>` 讀相關的 hunk，判斷驗收判定的依據站不站得住、是否違反已定事項或和前面的票寫法不一致、哪裡最值得使用者看。diff 大、要追呼叫鏈時交給 sub-agent 讀，只收結論。要改的轉回 worker 修正、重驗後再送審；其餘寫進該票的 `review-main.md`，附理由。
+2. **提交。** 確認 worktree 沒有未提交的變更後關掉 worker，再依序執行：
+   - `python "SKILL_DIR/scripts/issue_git.py" squash --worktree <worktree> --base <開工點> --message-file <implement 目錄>/<NN>/message.txt`，預演沒問題再加 `--apply`，把回傳的 commit 寫進 `state.md`；
+   - `python "SKILL_DIR/scripts/issue_git.py" writeback --repo <worktree> --ticket <ticket> --record <implement 目錄>/<NN>/record.md --commit <票級 commit>`；
+   - report.md 列了要寫回 issue 文件的內容時寫回，並補修訂紀錄；確立了後續要沿用的寫法時，補進已定事項。
+3. **關卡。** 逐票確認時一律停下；批次確認時只在命中**必停條件**時停下，其餘記為「待使用者確認」並繼續。必停條件：
+   - 驗證有失敗，或有驗收條件未達成、部分達成；
+   - 本票新增了後續的票要接著用的共用介面，或改了既有的共用介面；
+   - diff 動到 schema、資料遷移或不可逆操作（刪除、覆寫外部狀態）。
+4. **處理待折入修正**，再派下一張票（逐票確認時等使用者確認後才派）。
 
-讀 `report.md`，對照 ticket、主文件與已定事項，在主 checkout 以 `git -C <worktree> diff <開工點>` 讀相關的 hunk，判斷：
+停下時，或使用者說「看 02、03」時，每張票給出：`git -C <worktree> show <票級 commit>`、`review-main.md` 的重點、驗收判定、跑過的測試與結果。使用者回覆**確認**就改為「已確認」；**要改**就依第 5 節折入修正，處理完再請使用者確認；**審查**就進第 6 節。
 
-- 驗收判定的依據站不站得住；
-- 是否違反已定事項，或和前面已提交的票寫法不一致（同一類問題用了不同寫法）；
-- 分層、責任、命名、註解或測試中，最值得使用者看的地方；
-- 有沒有命中下面的**必停條件**。
-
-diff 大、要追呼叫鏈時交給 sub-agent 讀，只收結論。審查結果寫進該票的 `review-main.md`：每一項標「要改」或「提醒」，附理由。
-
-**必停條件**（命中任一條，批次模式也要停下等使用者）：
-
-- 驗證有失敗，或有驗收條件未達成、部分達成；
-- 本票新增了後續的票要接著用的共用介面，或改了既有的共用介面；
-- diff 動到 schema、資料遷移或不可逆操作（刪除、覆寫外部狀態）；
-- 主 session 審出「要改」的項目。
-
-### 逐票確認
-
-把摘要交給使用者：`report.md` 與 `review-main.md` 的路徑、主 session 的判定與最值得看的地方、驗收判定、跑過的測試與結果、完整的 commit message（`message.txt`）、檢視 diff 的指令（`git -C <worktree> diff <開工點>`）。
-
-- **確認**（或「繼續」）→ 第 5 節提交。
-- **審查** → 第 6 節。
-- 其他回覆（提問、討論、指出要改的地方）都不算確認。要改的轉給 worker 修正、重驗後重新送審。
-
-### 批次確認
-
-沒有命中必停條件時，主 session 直接提交（第 5 節），該票狀態記為「待使用者確認」，接著派下一張。「提醒」等級的項目留在 `review-main.md`，等使用者審查時一起看。命中必停條件時，照逐票確認的方式停下。
-
-使用者隨時可以說「看 02、03」之類，主 session 對每張票給出：`git -C <worktree> show <票級 commit>`、`report.md` 與 `review-main.md` 的重點。使用者的回覆：
-
-- **確認** → 狀態改為「已確認」。
-- **要改** → 記進「待折入修正」，依第 5 節的「折入修正」處理，處理完再請使用者確認。
-
-## 5. 提交、寫回與折入修正
-
-### 提交票級 commit
-
-1. 確認 worker 已停下、worktree 沒有未提交的變更，然後關掉 worker。
-2. **預演**：`python "SKILL_DIR/scripts/issue_git.py" squash --worktree <worktree> --base <開工點> --message-file <implement 目錄>/<NN>/message.txt`
-3. **提交**：同一行指令加上 `--apply`，把回傳的 commit 寫進 `state.md`。
-4. **寫回 ticket**：`python "SKILL_DIR/scripts/issue_git.py" writeback --repo <worktree> --ticket <ticket> --record <implement 目錄>/<NN>/record.md --commit <票級 commit>`
-5. report.md 列了要寫回 issue 文件的內容時，由主 session 寫回，並依「issue 是活文件」的慣例補修訂紀錄。
-6. 這張票確立了後續要沿用的寫法時，補進 `state.md` 的已定事項。
-7. 有「待折入修正」就先處理，再派下一張票。
-
-### 折入修正
+## 5. 折入修正
 
 修正已提交的票時（使用者審查後要改、或使用者中途提出）：
 
@@ -158,7 +124,7 @@ diff 大、要追呼叫鏈時交給 sub-agent 讀，只收結論。審查結果�
 全部的票提交後：
 
 1. **整體驗證**：在 worktree 跑分支 diff 涉及的測試，有 `.ai/docs/agents/testing.md` 時改用它定義的執行單位，逐一執行。
-2. **未確認的票**：批次模式下還有「待使用者確認」的票時，列給使用者，處理完才算收尾完成。
+2. **未確認的票**：還有「待使用者確認」的票時，列給使用者，處理完才算收尾完成。
 3. **回報並停下**：分支的 commit 清單、整體驗證結果、worktree 路徑（使用者要在 IDE 手動測試時開這個目錄）。附上審查建議：整條分支跑一次**找錯誤的審查**（例如 Claude Code 的 `code-review`），brief 照第 6 節帶上已定事項與測試結果，並請它特別比對跨票的同類寫法是否一致。只審規範與規格的審查（Matt 的 `code-review`）可選。是否審查等使用者決定。
 4. 之後的步驟由使用者決定：`to-feature-doc final` 或回修 issue 文件、`to-gitlab-issue`、push 與開 MR。
 
@@ -191,7 +157,7 @@ diff 大、要追呼叫鏈時交給 sub-agent 讀，只收結論。審查結果�
 | 04 | 待開工 | | | |
 ```
 
-狀態依序為：待開工、實作中、等待決定、送審中、待使用者確認（批次）、已確認。修正中的票在狀態後註明「修正中」。
+狀態依序為：待開工、實作中、等待決定、主 session 審查中、待使用者確認、已確認。修正中的票在狀態後註明「修正中」。
 
 **已定事項**只記會影響後續票的裁示與沿用寫法，一行一條，附來源；不記過程。
 

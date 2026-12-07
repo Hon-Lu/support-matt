@@ -1,6 +1,6 @@
 ---
 name: implement-issue
-description: 經 Herdr 依序做完一個 issue 的全部票：issue 一個 worktree，主 session 在主 checkout 調度與先審，每張票由新的 worker 實作，分支上一票一個 commit。
+description: 經 Herdr 依序做完一個 issue 的全部票：issue 一個 worktree，主 session 調度與先審，每張票由新的 worker 實作，分支上一票一個 commit。
 disable-model-invocation: true
 ---
 
@@ -8,9 +8,9 @@ disable-model-invocation: true
 
 把一個 issue 的全部票，在**一個 worktree、一條分支**上依序做完，分支上一票一個 commit。
 
-- **主 session**（你）：在主 checkout 執行，主 checkout 維持原分支。負責調度、先審、提交、寫回 ticket 與 issue 文件，並回答使用者的提問，見「回答提問」。
-- **worker**：每張票開一個新的，在 issue 的 worktree 工作，契約見 [`references/worker.md`](references/worker.md)。
-- **審查 agent**：使用者要求審查時才開。
+- **主 session**（你）：負責調度、先審、提交、寫回 ticket 與 issue 文件，並回答使用者的提問，見「回答提問」。不必在 repo 內執行，一律以主 checkout 的絕對路徑操作（例如 `git -C <主 checkout>`）。**主 checkout** 是 repo 原本的工作目錄，維持原分支：使用者有指定就用指定的，否則是你所在的 repo。
+- **worker**：每張票開一個新的，在 issue 的 worktree 工作，契約見 [`references/worker.md`](references/worker.md)。使用者確認該票後才關閉。
+- **審查 agent**：使用者要求審查時才開；單張票由該票的 worker 開，整條分支由你開。
 
 Herdr 的操作方式依 Herdr 協作規則與相關 skill；本 skill 只寫要交代對方的內容。
 
@@ -23,7 +23,7 @@ Herdr 的操作方式依 Herdr 協作規則與相關 skill；本 skill 只寫要
 
 ## 前置讀取
 
-1. `.ai/docs/agents/issue-tracker.md`（找不到改讀 `docs/agents/issue-tracker.md`），取得 feature 目錄與 ticket 位置。兩者皆無時停下來，請使用者先執行 `setup-matt-preset`。
+1. 主 checkout 下的 `.ai/docs/agents/issue-tracker.md`（找不到改讀 `docs/agents/issue-tracker.md`），取得 feature 目錄與 ticket 位置。兩者皆無時停下來，請使用者先執行 `setup-matt-preset`。
 2. feature 目錄下的全部 ticket，依 **Blocked by** 排出順序：依賴先做，其餘依票號。
 3. feature 目錄裡的主文件（`feature-doc.md`、`issue.md` 或 `spec.md`），讀範圍、關鍵決策與驗收條件，供先審時對照。
 
@@ -31,19 +31,20 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 ## 1. 開場
 
-1. **確認環境與參數。** 不在 Herdr 環境時停下，建議改用 `implement-stepwise`。調用時要指定兩個值，缺的用選項視窗一次問完，不設預設值、不標建議（沒有選項視窗時以文字列出）：
+1. **確認環境與參數。** 不在 Herdr 環境時停下，建議改用 `implement-stepwise`。調用時要指定三個值，缺的用選項視窗一次問完，不設預設值、不標建議（沒有選項視窗時以文字列出）：
    - `impl`：worker 用 `claude` 或 `codex`。
+   - `review`：審查 agent 用 `claude` 或 `codex`。
    - `gate`：`逐票` 或 `批次`，差別見第 3 節的關卡。
 2. **決定分支與 worktree。** 分支的基底是 repo 的目標分支，名稱依 repo 慣例，已存在就沿用。worktree 放在系統暫存目錄下的 `worktrees/<repo 名稱>/<分支名稱，/ 換成 ->`。
-3. **列出計畫並停下**：分支與基底、worktree 路徑、`impl` 與 `gate`、票的順序。使用者確認計畫，即授權 worker 在這條分支做草稿 commit，以及主 session 依本 skill 壓縮與折入修正。
-4. 確認後 `git worktree add [-b <分支>] <worktree> <基底或分支>`，依 `.ai/docs/agents/testing.md` 做建置前置（例如還原套件），寫出 `state.md`，派第一張票。
+3. **列出計畫並停下**：主 checkout、分支與基底、worktree 路徑、`impl`、`review` 與 `gate`、票的順序。使用者確認計畫，即授權 worker 在這條分支做草稿 commit，以及主 session 依本 skill 壓縮與折入修正。
+4. 確認後 `git -C <主 checkout> worktree add [-b <分支>] <worktree> <基底或分支>`，依 `.ai/docs/agents/testing.md` 做建置前置（例如還原套件），寫出 `state.md`，派第一張票。
 
 ## 2. 派工與進行中
 
 一次派一張。把目前分支的 HEAD 記進 `state.md` 當這張票的**開工點**，經 Herdr 開一個 `impl` 指定的 agent，工作目錄是 worktree，交代：
 
 - 依 `references/worker.md`（給絕對路徑）實作這張票；
-- ticket、主 checkout、implement 目錄的絕對路徑，以及開工點；
+- ticket、主 checkout、implement 目錄的絕對路徑，以及開工點與 `review` 的值；
 - 主 session 的 project memory 目錄（有的話）；
 - `state.md` 的**已定事項**，整段貼上；
 - 使用者已授權在本分支做草稿 commit；
@@ -60,7 +61,7 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 使用者審查的單位是**一張票一個 commit**，所以先審過就提交，再依 `gate` 決定停不停。
 
 1. **先審。** 讀 `report.md`，對照 ticket、主文件與已定事項，以 `git -C <worktree> diff <開工點>` 讀相關的 hunk，判斷：驗收判定的依據站不站得住、有沒有違反已定事項或和前面的票寫法不一致、哪裡最值得使用者看。要改的轉回 worker，修正、重驗後再送審；其餘連同理由寫進送審目錄的 `review-main.md`。
-2. **提交。** worktree 沒有未提交的變更後關掉 worker，再執行：
+2. **提交。** worktree 沒有未提交的變更後執行：
    - `python "SKILL_DIR/scripts/issue_git.py" squash --worktree <worktree> --base <開工點> --message-file <送審目錄>/message.txt`，預演沒問題再加 `--apply`，把回傳的 commit 寫進 `state.md`；
    - `python "SKILL_DIR/scripts/issue_git.py" writeback --repo <worktree> --ticket <ticket> --record <送審目錄>/record.md --commit <票級 commit>`；
    - `report.md` 有「要寫回文件的內容」就寫回 issue 文件並補修訂紀錄，有「建議沿用的寫法」就補進已定事項。
@@ -70,11 +71,11 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
    - 動到 schema、資料遷移或不可逆操作（刪除、覆寫外部狀態）。
 4. **繼續。** 先處理「待折入修正」，再派下一張；`逐票` 等使用者確認後才派。
 
-停下時，或使用者要看某幾張票時，每張給出：`git -C <worktree> show <票級 commit>`、`review-main.md` 的重點、驗收判定、跑過的測試與結果。使用者回覆**確認**就記為「已確認」；**要改**就依第 4 節折入修正，處理完再請他確認；**審查**就依第 5 節。
+停下時，或使用者要看某幾張票時，每張給出：`git -C <worktree> show <票級 commit>`、`review-main.md` 的重點、驗收判定、跑過的測試與結果。使用者回覆**確認**就記為「已確認」並關掉該票的 worker；**要改**就依第 4 節折入修正，處理完再請他確認；**審查**就依第 5 節。
 
 ## 4. 折入修正
 
-1. 開一個 worker 只做這次修正，交代要改的票號與內容、該票的 ticket 與送審目錄、已定事項，並請它依 worker.md 的「修正已提交的票」執行。
+1. 交給該票的 worker；它已關閉時，開一個新的 worker 只做這次修正，交代該票的 ticket 與送審目錄、已定事項。請它依 worker.md 的「修正已提交的票」執行，並說明要改的內容。
 2. 讀修正的 diff（`git -C <worktree> diff`），交給使用者確認。只改 commit message 時跳過第 1、2 步。
 3. `python "SKILL_DIR/scripts/issue_git.py" fold --worktree <worktree> --target <票級 commit> [--message-file <送審目錄>/message.txt]` 預演：
    - `untracked` 有檔案時逐一判斷：不屬於這次修正的刪掉；屬於的列給使用者看，提交時加 `--include-untracked`。
@@ -84,13 +85,18 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 ## 5. 審查（使用者要求才執行）
 
-詢問審查 agent 用 Claude 或 Codex（已指定就不問），經 Herdr 開在 worktree，交給它一份你寫的 brief（存在 implement 目錄）：
+先寫一份 brief：單張票存在該票的送審目錄，整條分支存在 implement 目錄。
 
 - 要執行的審查 skill 與 fixed point：單張票用開工點到票級 commit，整條分支用基底；
 - 規格來源：ticket 與主文件的絕對路徑；
 - **已裁示的事項**：已定事項，以及各票 `record.md` 中不採納的審查項目與理由，請它不要重提；
 - **實際的測試結果**：各票跑過的範圍與結果；它的推論與測試結果矛盾時，請它先說明矛盾再下判斷；
 - 只讀審查；報告寫到指定路徑後經 Herdr 回報。
+
+誰開審查 agent：
+
+- **單張票**：把「審查」與 brief 的路徑轉給該票的 worker，它依 worker.md 開審查 agent，報告寫進送審目錄的 `review.md` 後回報你。worker 已關閉時，由你依同樣方式開。
+- **整條分支**：經 Herdr 開 `review` 指定的 agent，工作目錄是 worktree，交給它 brief。
 
 把報告原樣交給使用者，每一項附上你的建議（採納或不採納）與理由，並標明是主 session 的看法。採納的依第 4 節折入；採納與不採納的理由補進該票 `record.md` 的審查紀錄（格式依 `wrap-up-rules.md` 的「寫回 ticket」），再重跑 writeback。
 
@@ -102,7 +108,7 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 2. **確認狀態**：還有「待使用者確認」的票時列給使用者，全部確認才算收尾完成。
 3. **回報並停下**：commit 清單、整體驗證結果、worktree 路徑（手動測試時用 IDE 開這個目錄）。建議整條分支跑一次**找錯誤的審查**（例如 Claude Code 的 `code-review`），brief 照第 5 節，並請它比對跨票的同類寫法是否一致；只審規範與規格的審查（Matt 的 `code-review`）可選。之後可接 `to-feature-doc final` 或回修 issue 文件、`to-gitlab-issue`，push 與開 MR 由使用者處理。
 
-使用者要求清理 worktree 時，執行 `git worktree remove <worktree>`（被拒絕就回報）；分支照使用者指示處理。
+使用者要求清理 worktree 時，執行 `git -C <主 checkout> worktree remove <worktree>`（被拒絕就回報）；分支照使用者指示處理。
 
 ## 狀態檔
 
@@ -111,7 +117,8 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 - 分支：`#12-xxx`（基底 `dev` @ a1b2c3d）
 - worktree：<暫存目錄>/worktrees/<repo>/#12-xxx
-- impl：claude；gate：批次
+- 主 checkout：C:/code/<repo>
+- impl：claude；review：codex；gate：批次
 
 ## 已定事項
 
@@ -124,7 +131,7 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 | 票 | 狀態 | 開工點 | 票級 commit | worker |
 | --- | --- | --- | --- | --- |
 | 01 | 已確認 | a1b2c3d | d4e5f6a | （已關閉） |
-| 02 | 待使用者確認 | d4e5f6a | b7c8d9e | （已關閉） |
+| 02 | 待使用者確認 | d4e5f6a | b7c8d9e | t-02 |
 | 03 | 實作中 | b7c8d9e | | t-03 |
 ```
 

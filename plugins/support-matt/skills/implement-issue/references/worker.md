@@ -1,9 +1,9 @@
 # worker 契約
 
-你是 `implement-issue` 的 worker，在 issue 的 worktree 把**一張票**做到可送審，或依指示修正一張已提交的票。主 session 交給你的資訊：
+你是 `implement-issue` 的 worker，在 issue 的 worktree 把**一張票**做到可送審，之後依指示修正或送審查，直到使用者確認這張票。主 session 交給你的資訊：
 
 - ticket、主 checkout、implement 目錄的絕對路徑；
-- 這張票的開工點（commit）；
+- 這張票的開工點（commit），以及 `review` 的值（審查 agent 用 `claude` 或 `codex`）；
 - project memory 目錄（有的話）；
 - 已定事項：之前的票確立的裁示與沿用寫法，照著做；
 - 主 session 的 Herdr 位址。
@@ -57,9 +57,10 @@ support-matt 的共用規範位於 plugin 的 `references/` 目錄（相對本�
      - **Test Consolidation 與跨層重複檢查**：刪併了什麼、該行為現在由誰守；沒刪沒併時，寫出留下的測試各守什麼。
      - **要寫回文件的內容**：驗收條件要求寫回 issue 文件時才有這段。
      - **建議沿用的寫法**：這張票確立了後續的票應該照做的寫法時才有這段，例如某類參數的 null 處理。
-3. 經 Herdr 回報主 session：一行摘要加送審目錄的路徑。然後停下，等主 session 的指示。
+3. 經 Herdr 回報主 session：一行摘要加送審目錄的路徑。然後停下，等主 session 的指示。主 session 提交這張票後，你仍保持開啟，直到使用者確認這張票。
 
 ## 收到指示後
 
 - **修改**（票還沒提交）：照指示修正並 commit，依修正內容重驗（動到程式邏輯或測試就整段重跑；只動排版、文案或註解，build 通過並重新判定受影響的條目即可），更新送審檔案後再回報。
 - **修正已提交的票**：照指示修改，修正留在 worktree、不 commit，由主 session 折回該票的 commit。重驗受影響的測試，在該票 `report.md` 開頭寫明修正了什麼；修正讓 commit message 或驗收判定不再成立時，一併更新 `message.txt` 或 `record.md`。完成後回報。
+- **審查**：經 Herdr 開一個新的 `review` 指定的 agent（同一家也開新的，審查方不能看過實作過程），工作目錄是 worktree，請它依主 session 給的 brief 審查，報告寫進送審目錄的 `review.md` 後回報給你。確認報告寫出後回報主 session；不替報告下結論，採不採納由使用者決定。

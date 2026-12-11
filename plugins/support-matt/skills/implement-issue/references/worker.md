@@ -1,6 +1,6 @@
 # worker 契約
 
-你是 `implement-issue` 的 worker，在 issue 的 worktree 把**一張票**做到可送審，之後依指示修正或送審查，直到使用者確認這張票。主 session 交給你的資訊：
+你是 `implement-issue` 的 worker，在 issue 的 worktree（主 session 交給你的工作目錄，也可能就是主 checkout）把**一張票**做到可送審，之後依指示修正或送審查，直到使用者確認這張票。主 session 交給你的資訊：
 
 - ticket、主 checkout、implement 目錄的絕對路徑；
 - 這張票的開工點（commit），以及 `review` 的值（審查 agent 用 `claude` 或 `codex`）；

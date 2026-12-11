@@ -1,14 +1,14 @@
 ---
 name: implement-issue
-description: 經 Herdr 依序做完一個 issue 的全部票：issue 一個 worktree，主 session 調度與先審，每張票由新的 worker 實作，分支上一票一個 commit。
+description: 經 Herdr 依序做完一個 issue 的全部票：開場選在 worktree 或主 checkout 開發，主 session 調度與先審，每張票由新的 worker 實作，分支上一票一個 commit。
 disable-model-invocation: true
 ---
 
 # implement-issue
 
-把一個 issue 的全部票，在**一個 worktree、一條分支**上依序做完，分支上一票一個 commit。
+把一個 issue 的全部票，在**一條分支**上依序做完（開場選在 worktree 或主 checkout），分支上一票一個 commit。
 
-- **主 session**（你）：負責調度、先審、提交、寫回 ticket 與 issue 文件，並回答使用者的提問，見「回答提問」。不必在 repo 內執行，一律以主 checkout 的絕對路徑操作（例如 `git -C <主 checkout>`）。**主 checkout** 是 repo 原本的工作目錄，維持原分支：使用者有指定就用指定的，否則是你所在的 repo。
+- **主 session**（你）：負責調度、先審、提交、寫回 ticket 與 issue 文件，並回答使用者的提問，見「回答提問」。不必在 repo 內執行，一律以主 checkout 的絕對路徑操作（例如 `git -C <主 checkout>`）。**主 checkout** 是 repo 原本的工作目錄：使用者有指定就用指定的，否則是你所在的 repo；選 worktree 時它維持原分支。
 - **worker**：每張票開一個新的，在 issue 的 worktree 工作，契約見 [`references/worker.md`](references/worker.md)。使用者確認該票後才關閉。
 - **審查 agent**：使用者要求審查時才開；單張票由該票的 worker 開，整條分支由你開。
 
@@ -31,13 +31,14 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 ## 1. 開場
 
-1. **確認環境與參數。** 不在 Herdr 環境時停下，建議改用 `implement-stepwise`。調用時要指定三個值，缺的用選項視窗一次問完，不設預設值、不標建議（沒有選項視窗時以文字列出）：
+1. **確認環境與參數。** 不在 Herdr 環境時停下，建議改用 `implement-stepwise`。調用時要指定四個值，缺的用選項視窗一次問完，不設預設值、不標建議（沒有選項視窗時以文字列出）：
    - `impl`：worker 用 `claude` 或 `codex`。
    - `review`：審查 agent 用 `claude` 或 `codex`。
    - `gate`：`逐票` 或 `批次`，差別見第 3 節的關卡。
-2. **決定分支與 worktree。** 分支的基底是 repo 的目標分支，名稱依 repo 慣例，已存在就沿用。worktree 放在系統暫存目錄下的 `worktrees/<repo 名稱>/<分支名稱，/ 換成 ->`。
-3. **列出計畫並停下**：主 checkout、分支與基底、worktree 路徑、`impl`、`review` 與 `gate`、票的順序。使用者確認計畫，即授權 worker 在這條分支做草稿 commit，以及主 session 依本 skill 壓縮與折入修正。
-4. 確認後 `git -C <主 checkout> worktree add [-b <分支>] <worktree> <基底或分支>`，依 `.ai/docs/agents/testing.md` 做建置前置（例如還原套件），寫出 `state.md`，派第一張票。
+   - `workspace`：`worktree` 或 `主 checkout`。
+2. **決定分支與工作目錄。** 分支的基底是 repo 的目標分支，名稱依 repo 慣例，已存在就沿用。worktree 放在系統暫存目錄下的 `worktrees/<repo 名稱>/<分支名稱，/ 換成 ->`。選「主 checkout」時不建 worktree，本 skill 的 `<worktree>` 就是主 checkout；主 checkout 必須沒有任何未提交的變更（`git -C <主 checkout> status --porcelain` 為空，含未追蹤檔案），且 feature 目錄須被 git 忽略（ticket、issue 文件與 implement 目錄開發中會寫入，否則 squash 會因未提交的變更停下），不符合就停下告知使用者。
+3. **列出計畫並停下**：主 checkout、分支與基底、`workspace`（選 worktree 時附 worktree 路徑，選主 checkout 時附目前的分支並寫明：實作期間使用者不能在主 checkout 切分支或改檔）、`impl`、`review` 與 `gate`、票的順序。使用者確認計畫，即授權 worker 在這條分支做草稿 commit，以及主 session 依本 skill 壓縮與折入修正。
+4. 確認後建立工作目錄：選 worktree 時 `git -C <主 checkout> worktree add [-b <分支>] <worktree> <基底或分支>`；選主 checkout 時 `git -C <主 checkout> switch [-c] <分支> [<基底>]`，原本的分支記進 `state.md`。之後依 `.ai/docs/agents/testing.md` 做建置前置（例如還原套件），寫出 `state.md`，派第一張票。
 
 ## 2. 派工與進行中
 
@@ -78,7 +79,7 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 1. 交給該票的 worker；它已關閉時，開一個新的 worker 只做這次修正，交代該票的 ticket 與送審目錄、已定事項。請它依 worker.md 的「修正已提交的票」執行，並說明要改的內容。
 2. 讀修正的 diff（`git -C <worktree> diff`），交給使用者確認。只改 commit message 時跳過第 1、2 步。
 3. `python "SKILL_DIR/scripts/issue_git.py" fold --worktree <worktree> --target <票級 commit> [--message-file <送審目錄>/message.txt]` 預演：
-   - `untracked` 有檔案時逐一判斷：不屬於這次修正的刪掉；屬於的列給使用者看，提交時加 `--include-untracked`。
+   - `untracked` 有檔案時逐一判斷：不屬於這次修正的刪掉（選主 checkout 時改為列給使用者處理，不自行刪除）；屬於的列給使用者看，提交時加 `--include-untracked`。
 4. 加 `--apply` 提交：
    - `conflict`：修正和後面的票碰到同一段程式碼，script 已還原。告知使用者，由他決定改寫法，或把修正併進最後一張票。
    - `folded`：依 `rewritten` 更新 `state.md` 裡 hash 有變的票級 commit，並對每張受影響的票重跑 writeback。
@@ -106,9 +107,9 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 1. **整體驗證**：在 worktree 跑分支 diff 涉及的測試，有 `testing.md` 時依它定義的執行單位逐一執行。
 2. **確認狀態**：還有「待使用者確認」的票時列給使用者，全部確認才算收尾完成。
-3. **回報並停下**：commit 清單、整體驗證結果、worktree 路徑（手動測試時用 IDE 開這個目錄）。建議整條分支跑一次**找錯誤的審查**（例如 Claude Code 的 `code-review`），brief 照第 5 節，並請它比對跨票的同類寫法是否一致；只審規範與規格的審查（Matt 的 `code-review`）可選。之後可接 `to-feature-doc final` 或回修 issue 文件、`to-gitlab-issue`，push 與開 MR 由使用者處理。
+3. **回報並停下**：commit 清單、整體驗證結果、worktree 路徑（手動測試時用 IDE 開這個目錄）；選主 checkout 時提醒使用者完成後切回 `state.md` 記的原分支，由使用者處理。建議整條分支跑一次**找錯誤的審查**（例如 Claude Code 的 `code-review`），brief 照第 5 節，並請它比對跨票的同類寫法是否一致；只審規範與規格的審查（Matt 的 `code-review`）可選。之後可接 `to-feature-doc final` 或回修 issue 文件、`to-gitlab-issue`，push 與開 MR 由使用者處理。
 
-使用者要求清理 worktree 時，執行 `git -C <主 checkout> worktree remove <worktree>`（被拒絕就回報）；分支照使用者指示處理。
+選 worktree 時，使用者要求清理才執行 `git -C <主 checkout> worktree remove <worktree>`（被拒絕就回報）；選主 checkout 時不執行。分支照使用者指示處理。
 
 ## 狀態檔
 
@@ -118,7 +119,7 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 - 分支：`#12-xxx`（基底 `dev` @ a1b2c3d）
 - worktree：<暫存目錄>/worktrees/<repo>/#12-xxx
 - 主 checkout：C:/code/<repo>
-- impl：claude；review：codex；gate：批次
+- impl：claude；review：codex；gate：批次；workspace：worktree
 
 ## 已定事項
 
@@ -136,9 +137,10 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 ```
 
 - 狀態：待開工、實作中、等待決定、先審中、待使用者確認、已確認；修正中的票在後面註明「修正中」。
+- 選主 checkout 時，`worktree` 一行改記原分支，例如 `- 原分支：dev`。
 - **已定事項**：會影響後續票的裁示與沿用寫法，一行一條，附來源。
 
-**compact 或換新 session 後先重建現況**：讀 `state.md`、`git -C <worktree> log <基底>..HEAD`、`git -C <worktree> status` 與送審目錄。不一致時以 git 為準並告知使用者。worker 已不存在、worktree 留有未提交的變更時，開新的 worker 接手同一張票。
+**compact 或換新 session 後先重建現況**：讀 `state.md`、`git -C <worktree> log <基底>..HEAD`、`git -C <worktree> status` 與送審目錄。不一致時以 git 為準並告知使用者。選主 checkout 時，主 checkout 不在本分支就停下告知使用者。worker 已不存在、worktree 留有未提交的變更時，開新的 worker 接手同一張票。
 
 ## 回答提問
 

@@ -1,6 +1,6 @@
 ---
 name: implement-issue
-description: 經 Herdr 依序做完一個 issue 的全部票：開場選在 worktree 或主 checkout 開發，主 session 調度與先審，每張票由新的 worker 實作，分支上一票一個 commit。
+description: 用子 agent 依序做完一個 issue 的全部票：開場選在 worktree 或主 checkout 開發，主 session 調度與先審，每張票由新的 worker 實作，分支上一票一個 commit。
 disable-model-invocation: true
 ---
 
@@ -9,10 +9,19 @@ disable-model-invocation: true
 把一個 issue 的全部票，在**一條分支**上依序做完（開場選在 worktree 或主 checkout），分支上一票一個 commit。
 
 - **主 session**（你）：負責調度、先審、提交、寫回 ticket 與 issue 文件，並回答使用者的提問，見「回答提問」。不必在 repo 內執行，一律以主 checkout 的絕對路徑操作（例如 `git -C <主 checkout>`）。**主 checkout** 是 repo 原本的工作目錄：使用者有指定就用指定的，否則是你所在的 repo；選 worktree 時它維持原分支。
-- **worker**：每張票開一個新的，在 issue 的 worktree 工作，契約見 [`references/worker.md`](references/worker.md)。使用者確認該票後才關閉。
-- **審查 agent**：使用者要求審查時才開；單張票由該票的 worker 開，整條分支由你開。
+- **worker**：每張票開一個新的子 agent，在 issue 的 worktree 工作，契約見 [`references/worker.md`](references/worker.md)。保留到使用者確認該票，供修正時續接。
+- **審查 agent**：使用者要求審查時才由你開，一律開新的，不能看過實作過程。
 
-Herdr 的操作方式依 Herdr 協作規則與相關 skill；本 skill 只寫要交代對方的內容。
+## 子 agent
+
+用哪種子 agent 工具由你依目前環境與工具說明判斷，本 skill 只要求結果：
+
+- 使用 `impl`、`review` 指定的那一家；做不到就告知使用者，不自行換家或改由自己實作。
+- 能續接同一個子 agent，保留它的上下文。續接不了時，開新的接手，交代該票的 ticket、送審目錄與已定事項。
+- 子 agent 的起始目錄不一定是 worktree。派工時給 worktree 的絕對路徑，請它動手前核對位置（worker 依 worker.md），不符就停下回報。不使用會另建 worktree 或工作區副本的隔離模式。
+- 交代的內容要能獨立讀懂，不假設它看得到這段對話。
+- 送出後等完成通知，不輪詢。它每次結束一輪就是回報，讀結果決定下一步。
+- worker 與審查 agent 都由你直接開，不交給 worker 轉派。
 
 ## 核心規則
 
@@ -31,7 +40,7 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 ## 1. 開場
 
-1. **確認環境與參數。** 不在 Herdr 環境時停下，建議改用 `implement-stepwise`。調用時要指定四個值，缺的用選項視窗一次問完，不設預設值、不標建議（沒有選項視窗時以文字列出）：
+1. **確認環境與參數。** 沒有可用的子 agent 工具時停下，建議改用 `implement-stepwise`。調用時要指定四個值，缺的用選項視窗一次問完，不設預設值、不標建議（沒有選項視窗時以文字列出）：
    - `impl`：worker 用 `claude` 或 `codex`。
    - `review`：審查 agent 用 `claude` 或 `codex`。
    - `gate`：`逐票` 或 `批次`，差別見第 3 節的關卡。
@@ -42,19 +51,19 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 ## 2. 派工與進行中
 
-一次派一張。把目前分支的 HEAD 記進 `state.md` 當這張票的**開工點**，經 Herdr 開一個 `impl` 指定的 agent，工作目錄是 worktree，交代：
+一次派一張。把目前分支的 HEAD 記進 `state.md` 當這張票的**開工點**，開一個 `impl` 指定的 worker，交代：
 
 - 依 `references/worker.md`（給絕對路徑）實作這張票；
-- ticket、主 checkout、implement 目錄的絕對路徑，以及開工點與 `review` 的值；
+- worktree、ticket、主 checkout、implement 目錄的絕對路徑，以及分支與開工點；
 - 主 session 的 project memory 目錄（有的話）；
 - `state.md` 的**已定事項**，整段貼上；
 - 使用者已授權在本分支做草稿 commit；
-- 送審、需要決定或卡住時，經 Herdr 回報主 session。
+- 送審、需要決定或卡住時，結束這一輪並回報。
 
 進行中：
 
 - worker 回報需要決定時，附上你的建議交給使用者，決定後轉給 worker，並記進已定事項。ticket 本身有誤時，建議回 `to-change-request`。
-- 你看 worker 的進度時，會擋住開發或讓設計走錯的問題立刻轉給它；其餘記下來，留到先審一起處理。
+- 你在 worker 進行中發現會擋住開發或讓設計走錯的問題，能中途傳訊就立刻轉給它；其餘記下來，留到先審一起處理。
 - 使用者中途提出對已提交票的修改，記進「待折入修正」。
 
 ## 3. 先審、提交與關卡
@@ -72,11 +81,11 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
    - 動到 schema、資料遷移或不可逆操作（刪除、覆寫外部狀態）。
 4. **繼續。** 先處理「待折入修正」，再派下一張；`逐票` 等使用者確認後才派。
 
-停下時，或使用者要看某幾張票時，每張給出：`git -C <worktree> show <票級 commit>`、`review-main.md` 的重點、驗收判定、跑過的測試與結果。使用者回覆**確認**就記為「已確認」並關掉該票的 worker；**要改**就依第 4 節折入修正，處理完再請他確認；**審查**就依第 5 節。
+停下時，或使用者要看某幾張票時，每張給出：`git -C <worktree> show <票級 commit>`、`review-main.md` 的重點、驗收判定、跑過的測試與結果。使用者回覆**確認**就記為「已確認」，該票的 worker 不再續接；**要改**就依第 4 節折入修正，處理完再請他確認；**審查**就依第 5 節。
 
 ## 4. 折入修正
 
-1. 交給該票的 worker；它已關閉時，開一個新的 worker 只做這次修正，交代該票的 ticket 與送審目錄、已定事項。請它依 worker.md 的「修正已提交的票」執行，並說明要改的內容。
+1. 續接該票的 worker；續接不了時，開一個新的 worker 只做這次修正，交代該票的 ticket 與送審目錄、已定事項。請它依 worker.md 的「修正已提交的票」執行，並說明要改的內容。
 2. 讀修正的 diff（`git -C <worktree> diff`），交給使用者確認。只改 commit message 時跳過第 1、2 步。
 3. `python "SKILL_DIR/scripts/issue_git.py" fold --worktree <worktree> --target <票級 commit> [--message-file <送審目錄>/message.txt]` 預演：
    - `untracked` 有檔案時逐一判斷：不屬於這次修正的刪掉；屬於的列給使用者看，提交時加 `--include-untracked`。
@@ -92,12 +101,9 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 - 規格來源：ticket 與主文件的絕對路徑；
 - **已裁示的事項**：已定事項，以及各票 `record.md` 中不採納的審查項目與理由，請它不要重提；
 - **實際的測試結果**：各票跑過的範圍與結果；它的推論與測試結果矛盾時，請它先說明矛盾再下判斷；
-- 只讀審查；報告寫到指定路徑後經 Herdr 回報。
+- 只讀審查；報告寫到指定路徑後回報：單張票是該票送審目錄的 `review.md`，整條分支是 implement 目錄的 `review.md`。
 
-誰開審查 agent：
-
-- **單張票**：把「審查」與 brief 的路徑轉給該票的 worker，它依 worker.md 開審查 agent，報告寫進送審目錄的 `review.md` 後回報你。worker 已關閉時，由你依同樣方式開。
-- **整條分支**：經 Herdr 開 `review` 指定的 agent，工作目錄是 worktree，交給它 brief。
+開一個新的 `review` 指定的 agent，交給它 brief 與 worktree 的絕對路徑。
 
 把報告原樣交給使用者，每一項附上你的建議（採納或不採納）與理由，並標明是主 session 的看法。採納的依第 4 節折入；採納與不採納的理由補進該票 `record.md` 的審查紀錄（格式依 `wrap-up-rules.md` 的「寫回 ticket」），再重跑 writeback。
 
@@ -131,15 +137,15 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 | 票 | 狀態 | 開工點 | 票級 commit | worker |
 | --- | --- | --- | --- | --- |
-| 01 | 已確認 | a1b2c3d | d4e5f6a | （已關閉） |
-| 02 | 待使用者確認 | d4e5f6a | b7c8d9e | t-02 |
-| 03 | 實作中 | b7c8d9e | | t-03 |
+| 01 | 已確認 | a1b2c3d | d4e5f6a | （已結束） |
+| 02 | 待使用者確認 | d4e5f6a | b7c8d9e | <續接用的 ID> |
+| 03 | 實作中 | b7c8d9e | | <續接用的 ID> |
 ```
 
 - 狀態：待開工、實作中、等待決定、先審中、待使用者確認、已確認；修正中的票在後面註明「修正中」。
 - **已定事項**：會影響後續票的裁示與沿用寫法，一行一條，附來源。
 
-**compact 或換新 session 後先重建現況**：讀 `state.md`、`git -C <worktree> log <基底>..HEAD`、`git -C <worktree> status` 與送審目錄。不一致時以 git 為準並告知使用者。worker 已不存在、worktree 留有未提交的變更時，開新的 worker 接手同一張票。
+**compact 或換新 session 後先重建現況**：讀 `state.md`、`git -C <worktree> log <基底>..HEAD`、`git -C <worktree> status` 與送審目錄。不一致時以 git 為準並告知使用者。worker 續接不了、worktree 留有未提交的變更時，開新的 worker 接手同一張票。
 
 ## 回答提問
 

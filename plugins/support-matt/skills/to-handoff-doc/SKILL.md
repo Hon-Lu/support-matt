@@ -15,7 +15,7 @@ description: 規格要交給不使用 Matt 工作流的人實作時，把 to-spe
 grill-with-docs → to-spec → [to-handoff-doc] → to-gitlab-issue → 實作者開工
 ```
 
-Matt 的前半段（grill、`to-spec`，需要時加 `research`、`prototype`、`domain-modeling`）負責把事情想清楚，與誰實作無關，照常使用。`to-tickets`、`implement-stepwise`、`to-acceptance-map` 不走：實作者不用票，驗收基準是本文件的「驗收條件」。
+Matt 的前半段（grill、`to-spec`，需要時加 `research`、`prototype`、`domain-modeling`）負責把事情想清楚，與誰實作無關，照常使用。`to-tickets`、`implement-issue`、`to-acceptance-map` 不走：實作者不用票，驗收基準是本文件的「驗收條件」。
 
 ## 核心規則
 

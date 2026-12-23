@@ -1,6 +1,6 @@
 ---
 name: setup-matt-preset
-description: 以個人慣例初始化 Matt Pocock skills 的 per-repo 設定。承接 Matt 的 setup-matt-pocock-skills 流程，但預先套用三項固定慣例：一律使用 local markdown issue tracker（GitLab 只讀不寫，經 glab CLI）、所有根層產物改放 .ai/ 下一層、Matt 原本要寫進 CLAUDE.md 的 Agent skills 區塊改存為 .ai/docs/agents/workflow.md 並在 CLAUDE.md（及 AGENTS.md，若存在）以 @ 匯入；另補一段 Matt 沒有的測試情境確認：探索測試專案的分層方式，現行「以測試專案為單位」的跑測試規則不合用時（例如單一測試專案混放單元與整合測試、全跑很久），與使用者討論後寫出 .ai/docs/agents/testing.md，供 implement-stepwise 與 to-acceptance-map 改用該 repo 的執行單位。當使用者要在新專案初始化 Matt workflow，或要替已初始化的 repo 補上測試情境時使用，取代直接調用 setup-matt-pocock-skills。
+description: 以個人慣例初始化 Matt Pocock skills 的 per-repo 設定。承接 Matt 的 setup-matt-pocock-skills 流程，但預先套用三項固定慣例：一律使用 local markdown issue tracker（GitLab 只讀不寫，經 glab CLI）、所有根層產物改放 .ai/ 下一層、Matt 原本要寫進 CLAUDE.md 的 Agent skills 區塊改存為 .ai/docs/agents/workflow.md 並在 CLAUDE.md（及 AGENTS.md，若存在）以 @ 匯入；另補一段 Matt 沒有的測試情境確認：探索測試專案的分層方式，現行「以測試專案為單位」的跑測試規則不合用時（例如單一測試專案混放單元與整合測試、全跑很久），與使用者討論後寫出 .ai/docs/agents/testing.md，供 implement-issue 與 to-acceptance-map 改用該 repo 的執行單位。當使用者要在新專案初始化 Matt workflow，或要替已初始化的 repo 補上測試情境時使用，取代直接調用 setup-matt-pocock-skills。
 ---
 
 # setup-matt-preset
@@ -87,7 +87,7 @@ Matt 步驟 4 是把 `## Agent skills` 區塊直接寫進 `CLAUDE.md` 或 `AGENT
 
 #### 新增 D — 測試情境（Matt 沒有對應段落）
 
-`implement-stepwise` 與 `to-acceptance-map` 預設以**測試專案**為跑測試的單位：逐 commit 與收尾只跑受影響的測試專案，全跑留給 branch 結束。這在「單元、整合測試各自一個專案」的 repo 剛好合用；但單一測試專案混放多種測試時，「受影響的測試專案」就等於每張票全跑。本段在初始化時確認這個 repo 屬於哪一種，只在預設不合用時寫出 `.ai/docs/agents/testing.md` 覆寫它。**沒有這份檔案的 repo，下游 skill 一律照預設執行。**
+`implement-issue` 與 `to-acceptance-map` 預設以**測試專案**為跑測試的單位：每張票只跑受影響的測試專案，全跑留給 branch 結束。這在「單元、整合測試各自一個專案」的 repo 剛好合用；但單一測試專案混放多種測試時，「受影響的測試專案」就等於每張票全跑。本段在初始化時確認這個 repo 屬於哪一種，只在預設不合用時寫出 `.ai/docs/agents/testing.md` 覆寫它。**沒有這份檔案的 repo，下游 skill 一律照預設執行。**
 
 流程與 A–C 相同：探索 → 呈現發現並詢問 → 確認草稿 → 寫入。
 
@@ -108,7 +108,7 @@ Matt 步驟 4 是把 `## Agent skills` 區塊直接寫進 `CLAUDE.md` 或 `AGENT
 ```markdown
 # Testing
 
-本 repo 的測試情境，供 `implement-stepwise` 與 `to-acceptance-map` 讀取。沒寫到的部分照 skill 預設執行。
+本 repo 的測試情境，供 `implement-issue` 與 `to-acceptance-map` 讀取。沒寫到的部分照 skill 預設執行。
 
 ## 執行單位
 

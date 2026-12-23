@@ -22,6 +22,8 @@ TICKETS_HEADING = "# 開發紀錄（TICKETS）"
 MAP_HEADING_PREFIX = "# 驗收盤點"
 # brief 與 draft 還在變動，不該蓋掉主內文，所以只發布各自的完成狀態。
 DESCRIPTION_SOURCES = (("feature-doc.md", "final"), ("handoff-doc.md", "ready"))
+# 沒走規格文件流程時，issue.md 就是主內文。它沒有文件狀態，有就發布。
+PLAIN_DESCRIPTION = "issue.md"
 URL_PATTERN = re.compile(r"^https?://([^/]+)/(.+?)/-/(?:issues|work_items)/(\d+)/?(?:[?#].*)?$")
 
 # 只比對「看起來真的帶值」的寫法，避免把「帳號沒有密碼」這類敘述當成秘密。
@@ -50,7 +52,10 @@ def read_description(feature_dir):
     """回傳 (檔名, 內文, 跳過原因)。"""
     found = [source for source in DESCRIPTION_SOURCES if os.path.isfile(os.path.join(feature_dir, source[0]))]
     if not found:
-        return None, None, "沒有 " + " 或 ".join(name for name, _ in DESCRIPTION_SOURCES)
+        path = os.path.join(feature_dir, PLAIN_DESCRIPTION)
+        if os.path.isfile(path):
+            return PLAIN_DESCRIPTION, "\n".join(drop_status(read_doc(path).split("\n"))), None
+        return None, None, "沒有 " + "、".join([name for name, _ in DESCRIPTION_SOURCES] + [PLAIN_DESCRIPTION])
     if len(found) > 1:
         raise Stop("ambiguous_description", message="feature 目錄同時有 " + " 與 ".join(name for name, _ in found) + "，無法判斷要發布哪一份")
     name, status = found[0]
@@ -161,19 +166,23 @@ def read_commits(base):
     return commits
 
 
-def split_ticket(doc, fallback_title):
-    """拆出折疊標題與內文。票做完後 Status 只會誤導讀者，所以發布時拿掉；本地檔案不動。"""
-    lines = doc.strip().split("\n")
-    title = fallback_title
-    if lines and lines[0].startswith("# "):
-        title = lines.pop(0)[2:].strip()
+def drop_status(lines):
+    """拿掉第一個章節之前的 Status 行。那是本機流程的狀態，發布後只會誤導讀者；本地檔案不動。"""
     for index, line in enumerate(lines):
         if line.startswith("## "):
             break
         if re.match(r"^(\*\*)?Status:(\*\*)?\s", line):
-            del lines[index]
-            break
-    body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+            return lines[:index] + lines[index + 1:]
+    return lines
+
+
+def split_ticket(doc, fallback_title):
+    """拆出折疊標題與內文。"""
+    lines = doc.strip().split("\n")
+    title = fallback_title
+    if lines and lines[0].startswith("# "):
+        title = lines.pop(0)[2:].strip()
+    body = re.sub(r"\n{3,}", "\n\n", "\n".join(drop_status(lines))).strip()
     return title, body
 
 
@@ -267,6 +276,7 @@ def main():
         if "description" not in skipped:
             doc_name, doc, skip_reason = read_description(args.feature_dir)
             if doc:
+                result["description_source"] = doc_name
                 documents.append((doc_name, doc))
             else:
                 skipped["description"] = skip_reason

@@ -227,7 +227,6 @@ def find_section(lines):
 
 def writeback(args):
     checked, section = read_record(args.record)
-    commit = out(args.repo, "log", "-1", "--format=%h %s", args.commit)
 
     with open(args.ticket, "rb") as handle:
         raw = handle.read()
@@ -251,7 +250,7 @@ def writeback(args):
         mark = "x" if number in checked else " "
         lines[index] = f"- [{mark}] " + lines[index][6:]
 
-    block = section + ["", f"交付 commit：`{commit}`", ""]
+    block = section + [""]
     if start is None:
         while lines and not lines[-1].strip():
             lines.pop()
@@ -267,7 +266,6 @@ def writeback(args):
         "ticket": args.ticket,
         "checked": sorted(checked),
         "criteria": len(boxes),
-        "commit": commit,
         "replaced": existing is not None,
     }
 
@@ -290,10 +288,8 @@ def main():
     fold_parser.add_argument("--apply", action="store_true", help="實際寫入；省略時只預演")
 
     writeback_parser = sub.add_parser("writeback", help="把驗收核對寫回 ticket")
-    writeback_parser.add_argument("--repo", required=True, help="能看到票級 commit 的 git 目錄（worktree 或主 checkout）")
     writeback_parser.add_argument("--ticket", required=True, help="主 checkout 內的 ticket 檔案")
     writeback_parser.add_argument("--record", required=True, help="worker 產出的核對紀錄")
-    writeback_parser.add_argument("--commit", required=True, help="票級 commit")
 
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):

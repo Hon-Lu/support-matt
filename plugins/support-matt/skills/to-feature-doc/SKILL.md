@@ -25,7 +25,7 @@ description: 自己用 Matt workflow 開發 feature 時，維護單一份要貼�
 ## 工作流位置
 
 ```text
-grill-with-docs → to-spec → [to-feature-doc brief] → to-tickets → implement-stepwise
+grill-with-docs → to-spec → [to-feature-doc brief] → to-tickets → implement-issue
                                     ↑                                          ↓
                     [to-feature-doc 修訂] ← to-change-request           全部 ticket 完成
                                                                                ↓

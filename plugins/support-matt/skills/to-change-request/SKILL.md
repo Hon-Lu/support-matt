@@ -14,7 +14,7 @@ description: 開發中途發現需要改動時的再入點：接在討論或 gri
   → 討論或 grill-me / grill-with-docs（取得共識）
   → [to-change-request]  ← 本 skill：分流 → 同步 spec → 同步 feature-doc → 一個確認關卡 → 修訂未完成 ticket
   → （需要新票時）to-tickets，依本 skill 給的票號插入
-  → implement-stepwise
+  → implement-issue
 ```
 
 它**不是**主線流程的一站。第一次做這個功能時走的是 `to-spec → to-feature-doc → to-tickets`；本 skill 只服務「已經有 spec、開發到一半、要改」這個情境。交給別人實作的 `handoff-doc.md` 沒有票，由 `to-handoff-doc` 自己修訂。
@@ -132,7 +132,7 @@ issues/ 新票       需要 1 張，插在 04 與 05 之間，票號 04a，涵�
 - **有新票** → 交給 `to-tickets`，範圍與票號寫死，見下方「新票交給 `to-tickets`」。
 - **沒有新票** → 
   ```text
-  $implement-stepwise 依 .ai/.scratch/<feature-slug>/issues/<NN>-<slug>.md
+  $implement-issue 依 .ai/.scratch/<feature-slug>/，從 <NN>-<slug> 接著做
   ```
 
 **本 skill 不自行調用 `to-tickets` 或任何 implement skill。**
@@ -154,7 +154,7 @@ issues/ 新票       需要 1 張，插在 04 與 05 之間，票號 04a，涵�
 
 **已完成的票一律不動**——不改內容、不改 checkbox、不刪除。它是交付紀錄，這條規則與 `to-feature-doc` final 模式、`to-acceptance-map` 一致。被推翻的行為靠新票收掉，靠 `feature-doc.md` 的 `VC-xx` 記錄現行事實。
 
-**判定已完成**：ticket 末尾已有 `implement-stepwise` 收尾寫回的「驗收核對」章。沒有該章、但 git log 已有指向這張票的 commit 時，代表正在實作中，**停下來問使用者**，不要自行修訂。
+**判定已完成**：ticket 末尾已有 `implement-issue` 寫回的「驗收核對」章。沒有該章、但 git log 已有指向這張票的 commit 時，代表正在實作中，**停下來問使用者**，不要自行修訂。
 
 未完成的票可以就地修訂，規則：
 
@@ -204,7 +204,7 @@ $to-tickets 依 .ai/.scratch/<feature-slug>/spec.md 與 feature-doc.md 重拆未
 
 本 skill **不負責**下列事項，出現時停下來導引使用者用對應的 skill：
 
-- 寫程式、跑測試（`implement-stepwise`）。
+- 寫程式、跑測試（`implement-issue`）。
 - review 程式碼（`code-review`）。
 - `feature-doc.md` 的 **final**（`to-feature-doc` final 模式，發生在整條 branch 收尾時，不是每次改動）。
 - 盤點測試覆蓋（`to-acceptance-map`）。

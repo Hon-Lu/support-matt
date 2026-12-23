@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 - **主 session**（你）：負責調度、先審、提交、寫回 ticket 與 issue 文件，並回答使用者的提問，見「回答提問」。不必在 repo 內執行，一律以主 checkout 的絕對路徑操作（例如 `git -C <主 checkout>`）。**主 checkout** 是 repo 原本的工作目錄：使用者有指定就用指定的，否則是你所在的 repo；選 worktree 時它維持原分支。
 - **worker**：每張票開一個新的子 agent，在 issue 的 worktree 工作，契約見 [`references/worker.md`](references/worker.md)。保留到使用者確認該票，供修正時續接。
-- **審查 agent**：使用者要求審查時才由你開，一律開新的，不能看過實作過程。
+- **審查 agent**：收尾時審整條分支，或使用者要求審單張票時由你開，一律開新的，不能看過實作過程。
 
 ## 子 agent
 
@@ -40,13 +40,13 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 ## 1. 開場
 
-1. **確認環境與參數。** 沒有可用的子 agent 工具時停下，建議改用 `implement-stepwise`。調用時要指定四個值，缺的用選項視窗一次問完，不設預設值、不標建議（沒有選項視窗時以文字列出）：
+1. **確認參數。** 調用時要指定四個值，缺的用選項視窗一次問完，不設預設值、不標建議（沒有選項視窗時以文字列出）：
    - `impl`：worker 用 `claude` 或 `codex`。
    - `review`：審查 agent 用 `claude` 或 `codex`。
    - `gate`：`逐票` 或 `批次`，差別見第 3 節的關卡。
    - `workspace`：`worktree` 或 `主 checkout`。
 2. **決定分支與工作目錄。** 分支的基底是 repo 的目標分支，名稱依 repo 慣例，已存在就沿用。worktree 放在系統暫存目錄下的 `worktrees/<repo 名稱>/<分支名稱，/ 換成 ->`。選「主 checkout」時不建 worktree，本 skill 的 `<worktree>` 就是主 checkout；開工前檢查主 checkout 沒有任何未提交的變更（`git -C <主 checkout> status --porcelain` 為空，含未追蹤檔案），且 feature 目錄已被 git 忽略（`git -C <主 checkout> check-ignore -q <feature 目錄>`），任一不符就停下告知使用者。
-3. **列出計畫並停下**：主 checkout、分支與基底、`workspace`（選 worktree 時附 worktree 路徑，選主 checkout 時寫明：實作期間使用者不能在主 checkout 切分支或改檔）、`impl`、`review` 與 `gate`、票的順序。使用者確認計畫，即授權 worker 在這條分支做草稿 commit，以及主 session 依本 skill 壓縮與折入修正。
+3. **列出計畫並停下**：主 checkout、分支與基底、`workspace`（選 worktree 時附 worktree 路徑，選主 checkout 時寫明：實作期間使用者不能在主 checkout 切分支或改檔）、`impl`、`review` 與 `gate`、票的順序，以及收尾會用 `review` 審整條分支。使用者確認計畫，即授權 worker 在這條分支做草稿 commit，以及主 session 依本 skill 壓縮與折入修正。
 4. 確認後建立工作目錄：選 worktree 時 `git -C <主 checkout> worktree add [-b <分支>] <worktree> <基底或分支>`；選主 checkout 時 `git -C <主 checkout> switch [-c] <分支> [<基底>]`。之後依 `.ai/docs/agents/testing.md` 做建置前置（例如還原套件），寫出 `state.md`，派第一張票。
 
 ## 2. 派工與進行中
@@ -70,18 +70,18 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
 
 使用者審查的單位是**一張票一個 commit**，所以先審過就提交，再依 `gate` 決定停不停。
 
-1. **先審。** 讀 `report.md`，對照 ticket、主文件與已定事項，以 `git -C <worktree> diff <開工點>` 讀相關的 hunk，判斷：驗收判定的依據站不站得住、有沒有違反已定事項或和前面的票寫法不一致、哪裡最值得使用者看。要改的轉回 worker，修正、重驗後再送審；其餘連同理由寫進送審目錄的 `review-main.md`。
+1. **先審。** 讀 `report.md` 與 `record.md`，對照 ticket、主文件與已定事項，以 `git -C <worktree> diff <開工點>` 讀相關的 hunk，判斷：驗收判定的依據站不站得住、有沒有違反已定事項或和前面的票寫法不一致、「實作決定」合不合理、哪裡最值得使用者看。要改的轉回 worker，修正、重驗後再送審；其餘連同理由寫進送審目錄的 `review-main.md`。
 2. **提交。** worktree 沒有未提交的變更後執行：
    - `python "SKILL_DIR/scripts/issue_git.py" squash --worktree <worktree> --base <開工點> --message-file <送審目錄>/message.txt`，預演沒問題再加 `--apply`，把回傳的 commit 寫進 `state.md`；
-   - `python "SKILL_DIR/scripts/issue_git.py" writeback --repo <worktree> --ticket <ticket> --record <送審目錄>/record.md --commit <票級 commit>`；
-   - `report.md` 有「要寫回文件的內容」就寫回 issue 文件並補修訂紀錄，有「建議沿用的寫法」就補進已定事項。
+   - `python "SKILL_DIR/scripts/issue_git.py" writeback --ticket <ticket> --record <送審目錄>/record.md`；
+   - `report.md` 有「要寫回文件的內容」就寫回 issue 文件並補修訂紀錄，有「建議沿用的寫法」就補進已定事項，來源註明是 worker 建議。
 3. **關卡。** `逐票` 每張都停下；`批次` 只在命中下列條件時停下，其餘記為「待使用者確認」並繼續：
    - 驗證有失敗，或有驗收條件未達成、部分達成；
    - 新增後續的票要接著用的共用介面，或改了既有的共用介面；
    - 動到 schema、資料遷移或不可逆操作（刪除、覆寫外部狀態）。
 4. **繼續。** 先處理「待折入修正」，再派下一張；`逐票` 等使用者確認後才派。
 
-停下時，或使用者要看某幾張票時，每張給出：`git -C <worktree> show <票級 commit>`、`review-main.md` 的重點、驗收判定、跑過的測試與結果。使用者回覆**確認**就記為「已確認」，該票的 worker 不再續接；**要改**就依第 4 節折入修正，處理完再請他確認；**審查**就依第 5 節。
+停下時，或使用者要看某幾張票時，每張給出：`git -C <worktree> show <票級 commit>`、`review-main.md` 的重點、驗收判定、「實作決定」、跑過的測試與結果。diff 動到權限、交易邊界、併發、資料遷移或不可逆操作時，主動建議先單獨審查這張票。使用者回覆**確認**就記為「已確認」，該票的 worker 不再續接；**要改**就依第 4 節折入修正，處理完再請他確認；**審查**就依第 5 節。
 
 ## 4. 折入修正
 
@@ -91,29 +91,33 @@ ticket 與 `.ai/` 常列在 `.git/info/exclude`，只存在於主 checkout；交
    - `untracked` 有檔案時逐一判斷：不屬於這次修正的刪掉；屬於的列給使用者看，提交時加 `--include-untracked`。
 4. 加 `--apply` 提交：
    - `conflict`：修正和後面的票碰到同一段程式碼，script 已還原。告知使用者，由他決定改寫法，或把修正併進最後一張票。
-   - `folded`：依 `rewritten` 更新 `state.md` 裡 hash 有變的票級 commit，並對每張受影響的票重跑 writeback。
+   - `folded`：依 `rewritten` 更新 `state.md` 裡 hash 有變的票級 commit；`record.md` 有更新時，對該票重跑 writeback。
 
-## 5. 審查（使用者要求才執行）
+## 5. 審查
+
+收尾時固定審整條分支；單張票在使用者要求時才審。
 
 先寫一份 brief：單張票存在該票的送審目錄，整條分支存在 implement 目錄。
 
 - 要執行的審查 skill 與 fixed point：單張票用開工點到票級 commit，整條分支用基底；
 - 規格來源：ticket 與主文件的絕對路徑；
-- **已裁示的事項**：已定事項，以及各票 `record.md` 中不採納的審查項目與理由，請它不要重提；
+- **已裁示的事項**：已定事項中由使用者裁示的，以及各票 `record.md` 中不採納的審查項目與理由，請它不要重提；
+- **要質疑的事項**：各票「驗收核對」是實作者的自評，不是證據；「實作決定」未經使用者裁示，照樣要審；
 - **實際的測試結果**：各票跑過的範圍與結果；它的推論與測試結果矛盾時，請它先說明矛盾再下判斷；
 - 只讀審查；報告寫到指定路徑後回報：單張票是該票送審目錄的 `review.md`，整條分支是 implement 目錄的 `review.md`。
 
 開一個新的 `review` 指定的 agent，交給它 brief 與 worktree 的絕對路徑。
 
-把報告原樣交給使用者，每一項附上你的建議（採納或不採納）與理由，並標明是主 session 的看法。採納的依第 4 節折入；採納與不採納的理由補進該票 `record.md` 的審查紀錄（格式依 `wrap-up-rules.md` 的「寫回 ticket」），再重跑 writeback。
+把報告原樣交給使用者，每一項附上你的建議（採納或不採納）與理由，並標明是主 session 的看法。採納的依第 4 節折入；採納與不採納的理由補進該票 `record.md` 的審查紀錄（格式依 `references/wrap-up-rules.md` 的「寫回 ticket」；審整條分支時，寫進該項所屬的票），再重跑 writeback。
 
 ## 6. 收尾
 
 全部的票提交後：
 
 1. **整體驗證**：在 worktree 跑分支 diff 涉及的測試，有 `testing.md` 時依它定義的執行單位逐一執行。
-2. **確認狀態**：還有「待使用者確認」的票時列給使用者，全部確認才算收尾完成。
-3. **回報並停下**：commit 清單、整體驗證結果、worktree 路徑（手動測試時用 IDE 開這個目錄）。建議整條分支跑一次**找錯誤的審查**（例如 Claude Code 的 `code-review`），brief 照第 5 節，並請它比對跨票的同類寫法是否一致；只審規範與規格的審查（Matt 的 `code-review`）可選。之後可接 `to-feature-doc final` 或回修 issue 文件、`to-gitlab-issue`，push 與開 MR 由使用者處理。
+2. **審查整條分支**：依第 5 節做一次**找錯誤的審查**（例如 Claude Code 的 `code-review`），並請它比對跨票的同類寫法是否一致。使用者說要自己審，或只有一張票且已單獨審過時略過。有採納的修正，折入後重跑受影響的測試。
+3. **確認狀態**：還有「待使用者確認」的票時列給使用者，全部確認才算收尾完成。
+4. **回報並停下**：commit 清單、整體驗證與審查結果、worktree 路徑（手動測試時用 IDE 開這個目錄）。之後可接 `to-feature-doc final` 或回修 issue 文件、`to-gitlab-issue`，push 與開 MR 由使用者處理。
 
 選 worktree 時，使用者要求清理才執行 `git -C <主 checkout> worktree remove <worktree>`（被拒絕就回報）；選主 checkout 時不執行。分支照使用者指示處理。
 

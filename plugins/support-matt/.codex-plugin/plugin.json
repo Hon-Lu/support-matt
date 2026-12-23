@@ -1,6 +1,6 @@
 {
   "name": "support-matt",
-  "version": "0.45.0",
+  "version": "0.46.0",
   "description": "掛在 Matt Pocock 工作流上的補強 skill 集：沿用 Matt 的流程骨架，補上公司實務需要、但 Matt 流程未涵蓋的環節。",
   "author": {
     "name": "Hon.Lu"
@@ -15,7 +15,7 @@
   "interface": {
     "displayName": "Support Matt",
     "shortDescription": "Matt 工作流的補強 skill 集",
-    "longDescription": "沿用 Matt Pocock 的流程骨架，補上公司實務需要、但 Matt 流程未涵蓋的環節。收錄 setup-matt-preset（per-repo 初始化）、to-feature-doc（自己開發時的規格文件）、to-handoff-doc（交給別人實作的規格文件）、implement-stepwise（取代 implement，每個 commit 送出前停一次、收尾驗證完在定稿前停下並只在命中條件時建議 code-review）、to-acceptance-map（驗收覆蓋盤點）與 to-change-request（開發中途改動的再入點）。",
+    "longDescription": "沿用 Matt Pocock 的流程骨架，補上公司實務需要、但 Matt 流程未涵蓋的環節。收錄 setup-matt-preset（per-repo 初始化）、to-feature-doc（自己開發時的規格文件）、to-handoff-doc（交給別人實作的規格文件）、implement-issue（用子 agent 依序做完一個 issue 的全部票，一票一個 commit）、to-acceptance-map（驗收覆蓋盤點）、to-change-request（開發中途改動的再入點）與 to-gitlab-issue（把文件發布到主 Issue）。",
     "developerName": "Hon.Lu",
     "category": "Developer Tools",
     "capabilities": [
